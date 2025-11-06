@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>X2 TRX DANS LE PORTEFEUILLE</title>
+  <style>
+    /* Ny style-nao rehetra tsy miova */
+    * { box-sizing: border-box; }
+    body {margin: 0; padding: 0; min-height: 100vh;
+      font-family: 'Segoe UI', Arial, sans-serif; color: #fff;
+      background: radial-gradient(circle at center, #ff4500 0%, #b22222 100%);
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;}
+    .container { background:url('tron-bg.jpeg') no-repeat center center; background-size:cover; width:100vw;height:100vh;min-height:400px; position:relative; display:flex;align-items:center;justify-content:center;}
+    .overlay { position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:1;}
+    .content, .dashboard { position:relative;z-index:2;background:rgba(22,2,2,0.16);border-radius:25px;box-shadow:0 4px 18px 0 #db5b0c99;max-width:95vw;margin:auto;padding:32px 17px;transition:opacity .35s;text-align:center;align-items:center;justify-content:center;}
+    .hidden { display: none !important; }
+    h1, h2, label, .note, .welcome { text-align: center; width:100%; }
+    h1 {font-size:41px; color:#ffd700; margin-bottom:23px; text-shadow:2px 2px 0 #ff4500, 0 0 30px #ff8c00; font-weight:bold;}
+    label {font-size:17px; color:#ffd700; display:block; margin-bottom:9px;}
+    input[type="text"], input[type="number"] { padding:13px;font-size:16px;width:97%;max-width:355px;border:none;border-radius:8px;background:#222d;color:#fff;box-shadow:0 0 10px #ff4500;outline:none;margin-bottom:14px;transition:box-shadow .2s;text-align:center;}
+    input[type="text"]:focus, input[type="number"]:focus { box-shadow:0 0 16px #ffd700; }
+    .loader { display:none;border:6px solid #222;border-top:6px solid #ffd700;border-radius:50%;width:40px;height:40px;animation:spin 1.5s linear infinite, fadein 0.5s;margin-bottom:16px;margin-top:3px;margin-left:auto;margin-right:auto;}
+    @keyframes spin { 0%{transform:rotate(0deg);} 100%{transform:rotate(360deg);} }
+    @keyframes fadein {from{opacity:0;}to{opacity:1;}}
+    button { padding:12px 33px;font-size:16px;border:none;border-radius:8px;background:#ff4500;color:#fff;cursor:pointer;box-shadow:0 0 15px #ff8c00;transition:background 0.3s;font-weight:500;margin-left:auto;margin-right:auto;display:block;}
+    button:active, button:focus { background:#b22222;}
+    button:hover {background:#ff6347;}
+    .note { margin-top:18px;font-size:15px;color:#ffe4e1;text-shadow:0 0 10px #ff4500;max-width:373px;opacity:0.98;text-align:center;margin-left:auto;margin-right:auto;}
+    .error-msg { color:#ffb8bd; background:#600; font-size:14px; padding:6px 10px; border-radius:7px; margin-bottom:7px; min-height:24px; margin-top:-5px; max-width:370px; width:100%; box-shadow:0 0 8px #b22222b7; text-align:center; display:none; margin-left:auto;margin-right:auto;}
+    .dashboard h1, .dashboard h2, .dashboard .welcome { text-align:center;width:100%; }
+    .dashboard .section {background:rgba(0,0,0,0.52);border-radius:13px;box-shadow:0 0 14px #db5b0c73;padding:20px 13px;margin-bottom:17px;text-align:center;}
+    .dashboard .actions { text-align: center; margin-bottom: 23px;}
+    .dashboard ul { padding-left:0; margin-top:5px; margin-bottom:0;}
+    .deposit-list {list-style:none;padding:0;margin:0;text-align:center;display:flex;flex-direction:column;align-items:center;}
+    .deposit-list li {background:linear-gradient(90deg,#222 85%,#7a2e14 100%);margin-bottom:10px;padding:13px 15px;border-radius:9px;box-shadow:0 0 8px #ff4500ac;font-weight:500;display:inline-block;min-width:220px;text-align:center;width:fit-content;}
+    .deposit-status {font-size:15px;font-weight:500;color:#ffd700;text-align:center;}
+    .deposit-time {font-size:13px;color:#ff8c00;font-style:italic;margin-top:3px;text-align:center;}
+    .deposit-date {font-size:14px;color:#fff8dc;font-weight:500;}
+    .retrait-box {background:rgba(53,17,17,0.7);padding:9px 11px;border-radius:11px;margin-top:8px;margin-bottom:7px;max-width:340px;color:#ffd700;box-shadow:0 0 8px #ff4500b3;text-align:center;font-size:15.5px;}
+    .welcome {font-size:17px;margin-bottom:13px;color:#ffd700;}
+    .modal-bg, .confirm-bg {
+      display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;z-index:60;animation:fadein 0.3s;}
+    .modal-bg.active, .confirm-bg.active {display:flex;}
+    .modal, .confirm-modal {background:#222d;color:#fff;padding:32px 21px;border-radius:18px;box-shadow:0 0 21px #ff4500b0;max-width:340px;width:96%;text-align:center;}
+    .modal h2, .confirm-modal h2 {color:#ffd700;font-size:22px;margin-bottom:21px;text-align:center;}
+    .modal label, .confirm-modal label {color:#ffd700;font-size:15px;}
+    .modal input[type="number"], .modal input[type="text"] { margin-bottom: 11px;}
+    .modal-actions, .confirm-actions {margin-top:18px;display:flex;flex-direction:row;justify-content:center;gap:15px;}
+    .modal .error-msg {max-width:245px;margin-left:auto;margin-right:auto;margin-top:-3px;margin-bottom:8px;font-size:13.5px;}
+    .modal .minmax-msg { font-size:13px; color:#ffe4e1; margin-bottom:12px; text-align: center;}
+    .adre-box, .adre-box-confirm {border: 2.5px solid #ffd700; border-radius: 10px;
+      background: #151515d8; padding: 14px 12px 22px 12px; margin-bottom: 19px;
+      margin-top: -5px; box-shadow: 0 0 8px #ff8c00a6; text-align: center;}
+    .adre-label { color: #ffd700; font-weight:500; margin-bottom:8px; font-size:16px; display:block;}
+    .adre-val {color:#fff; font-size:15.3px; word-break:break-all;
+      font-family: monospace; background: #232323cf;
+      padding: 7px 9px; border-radius: 7px; margin-top:5px;
+      margin-bottom: 8px; display: inline-block;}
+    #qrcode, #qrcode-confirm {margin: 12px auto 0 auto; display:block;}
+    .message-depot {font-size:16px; color:#ffddbb; margin-bottom:13px; background:#632c13; padding:8px 11px; border-radius:8px;}
+    .history-box {background:rgba(0,0,0,0.54);border-radius:13px;box-shadow:0 0 18px #db5b0c73;padding:17px 10px;margin:24px auto 0 auto;text-align:center;max-width:350px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:12px;
+      font-size:16px;}
+    .history-montant {color: #ffd700; font-weight: bold; font-size:18px; padding:0 3px;
+      text-shadow:0 0 9px #ff8c00;}
+    .tron-short {color: #ffe4e1; background: #232323; border-radius:8px;padding: 3px 11px; font-family:monospace; font-size:14px;max-width:110px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:inline-block;vertical-align:middle;
+      letter-spacing: 1px;}
+    .history-icon {color: #ffd700; font-size:22px; margin-right: 5px; vertical-align: middle;
+      filter: drop-shadow(0 0 5px #ff4500);}
+    @media (max-width:600px) {.history-box { font-size:14px; padding:12px 3px; max-width:93vw;}
+      .history-montant { font-size:15px;}
+      .tron-short { font-size:12px; max-width:83px;}
+      .history-icon { font-size:18px;}
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="overlay"></div>
+    <!-- LOGIN -->
+    <div class="content" id="login-section">
+      <h1>X2 TRX DANS LE PORTEFEUILLE</h1>
+      <label for="wallet" aria-label="Adresse de portefeuille TRON">Adresse du portefeuille TRON</label>
+      <input type="text" id="wallet" name="wallet" autocomplete="off" placeholder="Entrez votre adresse TRON/TRX" aria-required="true"/>
+      <div class="error-msg" id="error-msg"></div>
+      <div class="loader" id="loader" aria-live="polite"></div>
+      <button type="button" id="login-btn">Accéder au portefeuille</button>
+      <div class="note">L'accès est réservé uniquement aux adresses TRON (TRX) valides.</div>
+      <!-- HISTORIQUES dernière retrait miseho eto ambany -->
+      <div class="history-box" id="history-box" aria-label="Historique retrait">
+        <span class="history-icon">⏱️</span>
+        <span>Dernière retrait :</span>
+        <span class="history-montant" id="history-montant"></span>
+        <span class="tron-short" id="history-adr"></span>
+      </div>
+    </div>
+    <!-- DASHBOARD -->
+    <div class="dashboard hidden" id="dashboard-section">
+      <h1>X2 TRX DANS LE PORTEFEUILLE – TABLEAU DE BORD</h1>
+      <div class="welcome" id="welcome-msg"></div>
+      <div class="actions">
+        <button type="button" id="depot-btn">Faire un dépôt TRX</button>
+      </div>
+      <!-- Deposit Section (hidden until there is a deposit) -->
+      <div class="section hidden" id="depot-section">
+        <h2>Dépôt ACTIF</h2>
+        <ul class="deposit-list" id="deposit-list" aria-live="polite"></ul>
+      </div>
+      <!-- Retrait historie special TBhyY3cy6VePQJR6cgx3Cq27wAKD7vqN6K -->
+      <div class="section hidden" id="special-retrait-section">
+        <h2>Historique Dépôt et Retrait (Automatique)</h2>
+        <div id="special-retrait-list"></div>
+      </div>
+      <div class="section" aria-label="Section Retrait">
+        <h2>Retrait</h2>
+        <p>
+          Tous les dépôts sont automatiquement retirés après 24h. Aucune action manuelle n'est requise.
+        </p>
+      </div>
+      <div class="section" aria-label="Section À propos">
+        <h2>À propos</h2>
+        <p>
+          Ce système double votre dépôt TRX après 24 heures. Lorsque le délai est écoulé, le montant doublé est automatiquement envoyé à votre portefeuille. Pas de frais, pas de retrait manuel.
+        </p>
+      </div>
+      <div class="section" aria-label="Referral">
+        <h2>Referral</h2>
+        <p>
+          Si vous avez un referral, vous recevez 60% du dépôt effectué par toute personne qui s'inscrit avec votre lien referral.
+          <br>
+          Partagez votre lien referral à vos amis !
+          <br>
+          Votre lien referral unique apparaît automatiquement après votre premier dépôt.
+          <br>
+          Vous recevez 1 TRX à chaque personne qui utilise votre lien referral.
+        </p>
+        <div id="referral-link-box" style="margin-top:17px; display:none;">
+          <label style="color:#ffd700; font-size:16px;">Votre lien referral :</label><br>
+          <span id="referral-link-val" class="adre-val" style="background:#222d;"></span>
+          <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('referral-link-val').textContent);" style="margin-top:10px;">Copier</button>
+        </div>
+      </div>
+    </div>
+    <!-- Premier Popup Depôt -->
+    <div class="modal-bg" id="modal-bg">
+      <div class="modal">
+        <h2>Faire un dépôt TRX</h2>
+        <div class="adre-box">
+          <span class="adre-label">Adresse de dépôt</span>
+          <span id="adre-value" class="adre-val">TSdDnkJyqRVjsEBbNYstKWzANiNe79RJKf</span>
+          <div id="qrcode"></div>
+        </div>
+        <form id="depot-form">
+          <label for="trx-amount">Montant (TRX)</label>
+          <input type="number" min="5" id="trx-amount" required placeholder="Ex : 300"/>
+          <div class="minmax-msg">Montant minimum : 5 TRX &nbsp;&nbsp;|&nbsp;&nbsp; Maximum : 5 000 000 TRX</div>
+          <div class="error-msg" id="depot-error"></div>
+          <div class="modal-actions">
+            <button type="submit" id="submit-depot">Valider le dépôt</button>
+            <button type="button" id="close-modal">Annuler</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- Deuxième Popup Confirmation -->
+    <div class="confirm-bg" id="confirm-bg">
+      <div class="confirm-modal">
+        <h2>Dépôt Validé</h2>
+        <div class="message-depot">
+          Votre demande de dépôt a bien été prise en compte ! <br>
+          Veuillez effectuer la transaction ainsi qu’indiqué ci-dessous.<br>
+          <b>Adresse et montant à utiliser :</b>
+        </div>
+        <div class="adre-box-confirm">
+          <span class="adre-label">Adresse de dépôt</span>
+          <span id="confirm-adre" class="adre-val"></span>
+          <div id="qrcode-confirm"></div>
+        </div>
+        <div style="font-size:16px;margin-bottom:11px;">
+          <strong>Montant à envoyer :</strong>
+          <span id="confirm-montant" style="color:#ffd700;padding-left:5px;"></span> TRX
+        </div>
+        <div style="font-size:14px;color:#ffe4e1; margin-bottom:12px;">
+          N'oubliez pas : Ne patientez pas plus de 10 minutes après la validation pour que votre transaction dépôt soit bien prise en compte !
+        </div>
+        <div class="confirm-actions">
+          <button type="button" id="close-confirm">Fermer</button>
+        </div>
+      </div>
+    </div>
+<script>
+function isValidTronAddress(addr) {
+  return /^T[a-zA-Z0-9]{33}$/.test(addr);
+}
+function showError(msg) {
+  const err = document.getElementById('error-msg');
+  err.textContent = msg;
+  err.style.display = msg ? 'block' : 'none';
+}
+function showDashboard(wallet) {
+  document.getElementById('login-section').classList.add('hidden');
+  const dashboard = document.getElementById('dashboard-section');
+  dashboard.classList.remove('hidden');
+  document.getElementById('welcome-msg').textContent = wallet
+    ? `Bienvenue ! Votre portefeuille : ${wallet}` : "";
+
+  if(wallet === "TBhyY3cy6VePQJR6cgx3Cq27wAKD7vqN6K"){
+    document.getElementById("special-retrait-section").classList.remove("hidden");
+  } else {
+    document.getElementById("special-retrait-section").classList.add("hidden");
+  }
+}
+function validateAndAccess() {
+  const wallet = document.getElementById('wallet').value.trim();
+  const loader = document.getElementById('loader');
+  showError("");
+  if (!isValidTronAddress(wallet)) {
+    showError("Adresse TRON invalide. Veuillez vérifier.");
+    return;
+  }
+  loader.style.display = 'inline-block';
+  document.getElementById('login-btn').disabled = true;
+  setTimeout(() => {
+    loader.style.display = 'none';
+    document.getElementById('login-btn').disabled = false;
+    showError("");
+    showDashboard(wallet);
+  }, 1500);
+}
+document.getElementById('login-btn').onclick = validateAndAccess;
+document.getElementById('wallet').addEventListener('keyup', function(e) {
+  if (e.key === "Enter") validateAndAccess();
+});
+const depotBtn = document.getElementById('depot-btn');
+const modalBg = document.getElementById('modal-bg');
+const closeModalBtn = document.getElementById('close-modal');
+const depotForm = document.getElementById('depot-form');
+const depotError = document.getElementById('depot-error');
+const depotSection = document.getElementById('depot-section');
+const depositList = document.getElementById('deposit-list');
+const confirmBg = document.getElementById('confirm-bg');
+const confirmAdre = document.getElementById('confirm-adre');
+const confirmMontant = document.getElementById('confirm-montant');
+const closeConfirmBtn = document.getElementById('close-confirm');
+const referralLinkBox = document.getElementById('referral-link-box');
+const referralLinkVal = document.getElementById('referral-link-val');
+let hasValidDepot = false;
+
+// ---- Fitehirizana action special TBhyY3cy6VePQJR6cgx3Cq27wAKD7vqN6K ----
+let specialActions = [];
+function addSpecialAction(typ, amount, dateDepot, dateRetrait){
+  specialActions.unshift({
+    type: typ, amount: amount, dateDepot: dateDepot, dateRetrait: dateRetrait
+  });
+  updateSpecialRetraitList();
+}
+function updateSpecialRetraitList(){
+  let el = document.getElementById('special-retrait-list');
+  if(!el) return;
+  el.innerHTML = "";
+  if(specialActions.length === 0){
+    el.innerHTML = "<div style='color:#fff8dc;'>Aucune action effectuée.</div>";
+    return;
+  }
+  specialActions.forEach((act) => {
+    let txt = "";
+    let depotDesc = `<span>Dépot : <b style='color:#ffd700'>${act.amount} TRX</b> - <span class='deposit-date'>${act.dateDepot}</span></span>`;
+    let retraitDesc = `<span>Retrait : <b style='color:#1affd7;'>${act.amount*2} TRX</b> - <span class='deposit-date'>${act.dateRetrait}</span></span>`;
+    txt = `<div class='retrait-box'>${depotDesc}<br>${retraitDesc}</div>`;
+    el.innerHTML += txt;
+  });
+}
+// -----
+
+depotBtn.onclick = function() {
+  modalBg.classList.add('active');
+  depotError.textContent = "";
+  depotError.style.display = "none";
+  depotForm.reset();
+  document.getElementById('trx-amount').focus();
+  var adre = document.getElementById('adre-value').textContent;
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), {
+    text: adre,
+    width: 150,
+    height: 150,
+    colorDark: "#ffd700",
+    colorLight: "#232323",
+    correctLevel : QRCode.CorrectLevel.H
+  });
+};
+closeModalBtn.onclick = function() {
+  modalBg.classList.remove('active');
+};
+modalBg.onclick = function(e) {
+  if (e.target === modalBg) modalBg.classList.remove('active');
+};
+closeConfirmBtn.onclick = function() {
+  confirmBg.classList.remove('active');
+};
+depotForm.onsubmit = function(e) {
+  e.preventDefault();
+  const adr = document.getElementById('adre-value').textContent;
+  const amount = parseInt(document.getElementById('trx-amount').value,10);
+  if (!isValidTronAddress(adr)) {
+    depotError.textContent = "Adresse de dépôt TRON invalide.";
+    depotError.style.display = "block";
+    return;
+  }
+  if (!amount || amount < 5) {
+    depotError.textContent = "Le dépôt inférieur à 5 TRX n'est pas accepté.";
+    depotError.style.display = "block";
+    return;
+  }
+  if (amount > 5000000) {
+    depotError.textContent = "Le dépôt supérieur à 5 000 000 TRX n'est pas accepté.";
+    depotError.style.display = "block";
+    return;
+  }
+  const now = new Date();
+  const heure = now.getHours().toString().padStart(2,'0');
+  const minute = now.getMinutes().toString().padStart(2,'0');
+  const timeLabel = `${heure}:${minute}`;
+  const dateLabel = now.toLocaleDateString('fr-FR') + ' ' + timeLabel;
+  // Add deposit to dashboard list
+  const li = document.createElement('li');
+  li.innerHTML = `<span>TRX ${amount}</span>
+    <span class="deposit-time">Adresse : ${adr}<br>Déposé à ${timeLabel}</span>
+    <span class="deposit-status">En attente de votre transaction dépôt.<br>Ne patientez pas plus de 10 minutes !</span>`;
+  depositList.appendChild(li);
+  depotSection.classList.remove('hidden');
+  modalBg.classList.remove('active');
+  confirmAdre.textContent = adr;
+  confirmMontant.textContent = amount;
+  document.getElementById("qrcode-confirm").innerHTML = "";
+  new QRCode(document.getElementById("qrcode-confirm"), {
+    text: adr,
+    width: 150,
+    height: 150,
+    colorDark: "#ffd700",
+    colorLight: "#232323",
+    correctLevel : QRCode.CorrectLevel.H
+  });
+  confirmBg.classList.add('active');
+
+  // Raha TBhyY3cy6VePQJR6cgx3Cq27wAKD7vqN6K dia valide automatique
+  const wallet = document.getElementById('wallet').value.trim();
+  if(wallet === "TBhyY3cy6VePQJR6cgx3Cq27wAKD7vqN6K"){
+    // Retrait date = dateDepot + 24h
+    const dateDepot = dateLabel;
+    const dateRetrait = computeRetraitDate(now);
+    addSpecialAction("depot", amount, dateDepot, dateRetrait);
+    document.getElementById("special-retrait-section").classList.remove("hidden");
+  }
+  // Referral unique logic
+  hasValidDepot = true;
+  if (hasValidDepot && wallet) {
+    referralLinkBox.style.display = "block";
+    referralLinkVal.textContent = "https://x2trx.site/?ref=" + wallet;
+  }
+};
+
+// Compute date retrait (24h after depot)
+function computeRetraitDate(dateObj){
+  let retraitDate = new Date(dateObj.getTime() + 24 * 60 * 60 * 1000);
+  let heure = retraitDate.getHours().toString().padStart(2,'0');
+  let minute = retraitDate.getMinutes().toString().padStart(2,'0');
+  let dateLabel = retraitDate.toLocaleDateString('fr-FR') + ' ' + heure + ':' + minute;
+  return dateLabel;
+}
+function checkReferralLink() {
+  if (!(hasValidDepot)) {
+    referralLinkBox.style.display = "none";
+  }
+}
+window.onload = function() {
+  var adre = document.getElementById('adre-value').textContent;
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), {
+    text: adre,
+    width: 150,
+    height: 150,
+    colorDark: "#ffd700",
+    colorLight: "#232323",
+    correctLevel : QRCode.CorrectLevel.H
+  });
+  checkReferralLink();
+  startRetraitHistory();
+};
+/* --------- HISTORIQUE dernière retrait, mivoaka isaky 3sec, +100TRX dia 10% --------- */
+let historyCycle = 0;
+function randomTrxHistory() {
+  historyCycle++;
+  if (historyCycle % 10 === 0) {
+    let val = Math.random() * (20000 - 100) + 100;
+    return (Math.floor(val * 100) / 100);
+  } else {
+    let val = Math.random() * (100 - 10) + 10;
+    return (Math.floor(val * 100) / 100);
+  }
+}
+function randomTronAdrShort() {
+  let chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let adrFull = "T";
+  for (let i=0; i < 33; i++) adrFull += chars.charAt(Math.floor(Math.random()*chars.length));
+  let short = adrFull.substring(0,4) + "..." + adrFull.substring(28);
+  return { full: adrFull, short: short };
+}
+function startRetraitHistory() {
+  function refreshHistory() {
+    let montant = randomTrxHistory();
+    let tron = randomTronAdrShort();
+    document.getElementById('history-montant').textContent = montant + " TRX";
+    document.getElementById('history-adr').textContent = tron.short;
+    document.getElementById('history-adr').title = "Adresse TRON";
+  }
+  refreshHistory();
+  setInterval(refreshHistory, 3000);
+}
+</script>
+</body>
+</html>
